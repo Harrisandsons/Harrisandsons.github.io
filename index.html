@@ -8,23 +8,26 @@
 <style>
   :root{color-scheme:light dark}
   body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,-apple-system,sans-serif;background:Canvas;color:CanvasText}
-  main{text-align:center;padding:24px;max-width:420px}
+  main{text-align:center;padding:24px;max-width:460px}
   h1{font-size:22px;margin:0 0 8px}
   p{margin:0 0 18px;opacity:.75}
   a.btn{display:inline-block;padding:11px 22px;border-radius:8px;background:#111;color:#fff;text-decoration:none;font-weight:700}
+  [hidden]{display:none!important}
   @media (prefers-color-scheme:dark){a.btn{background:#f2f2f2;color:#111}}
 </style>
 </head>
 <body>
 <main>
   <h1 id="h">Opening Claude…</h1>
-  <p id="p">Your to-do is being handed to the Claude desktop app.</p>
+  <p id="p">If Chrome asks "Open Claude?", tick "Always allow" and choose Open.</p>
   <a class="btn" id="go" href="#" hidden>Open in Claude desktop</a>
 </main>
 <script>
 /* Hands a prompt from the H&S job tracker to the Claude desktop app.
    The prompt rides in the part of the link after "#", which the browser never sends to any server.
-   Only links that open a new Claude chat or Cowork session are accepted. */
+   Only links that open a new Claude chat or Cowork session are accepted.
+   The tab never closes before the person has had the chance to answer the browser's "Open Claude?" question:
+   it closes only after focus has left this page (the question or the app took it) and then come back. */
 (function(){
   var h=document.getElementById('h'),p=document.getElementById('p'),go=document.getElementById('go');
   var t=location.hash.slice(1);
@@ -32,8 +35,14 @@
   var ok=/^claude:\/\/(claude\.ai|cowork)\/new\?q=[A-Za-z0-9\-_.!~*'()%]*$/.test(t);
   if(!ok){h.textContent='Nothing to open';p.textContent='Open this from a Do with Claude button on the H&S job tracker.';return}
   go.href=t;go.hidden=false;
+  var left=false;
+  function gone(){left=true;h.textContent='Opened in Claude';p.textContent='You can close this tab.'}
+  function back(){if(left)setTimeout(function(){try{window.close()}catch(e){}},1500)}
+  window.addEventListener('blur',gone);
+  document.addEventListener('visibilitychange',function(){if(document.hidden)gone();else back()});
+  window.addEventListener('focus',back);
   location.href=t;
-  setTimeout(function(){h.textContent='Opened in Claude';p.textContent='You can close this tab. If the desktop app did not come up, use the button.';try{window.close()}catch(e){}},1200);
+  setTimeout(function(){if(!left){h.textContent='Did Claude open?';p.textContent='If not, press the button. If Chrome asks "Open Claude?", tick "Always allow" and choose Open. If nothing happens at all, the Claude desktop app is not installed on this computer or needs an update.'}},4000);
 })();
 </script>
 </body>
